@@ -57,12 +57,24 @@ TYPE_TH = {"university": "อาคารมหาวิทยาลัย", "do
            "commercial": "อาคารพาณิชย์", "industrial": "อาคารอุตสาหกรรม", "house": "บ้านพักอาศัย",
            "carport": "โรงจอดรถ", "temple": "ศาสนสถาน", "yes": "อาคาร"}
 
+# หมายเหตุ: baseColorFactor ใน glTF เป็นค่า linear (ไม่ใช่ sRGB) — สีรอบ ๆ แปลงด้วย gamma 2.2 แล้ว
 MATERIALS = {
-    "Mat_Ground":     {"color": [0.80, 0.80, 0.76, 1], "rough": 1.0},
-    "Mat_Road":       {"color": [0.33, 0.33, 0.35, 1], "rough": 0.95},
-    "Mat_Footway":    {"color": [0.68, 0.66, 0.62, 1], "rough": 0.95},
+    "Mat_Ground":     {"color": [0.260, 0.340, 0.150, 1], "rough": 1.0},     # สนามหญ้า/ดินในวิทยาเขต
+    "Mat_Road":       {"color": [0.090, 0.090, 0.100, 1], "rough": 0.92},    # ยางมะตอย
+    "Mat_Footway":    {"color": [0.570, 0.510, 0.420, 1], "rough": 0.95},    # ทางเท้าปูกระเบื้อง
+    "Mat_RoadLine":   {"color": [0.95, 0.94, 0.88, 1], "rough": 0.7},
+    "Mat_Trunk":      {"color": [0.130, 0.070, 0.040, 1], "rough": 1.0},
+    "Mat_Leaf_A":     {"color": [0.070, 0.220, 0.040, 1], "rough": 1.0},
+    "Mat_Leaf_B":     {"color": [0.150, 0.300, 0.055, 1], "rough": 1.0},
+    "Mat_Leaf_C":     {"color": [0.040, 0.150, 0.040, 1], "rough": 1.0},
+    "Mat_PoleDark":   {"color": [0.30, 0.32, 0.34, 1], "rough": 0.5, "metal": 0.6},
+    "Mat_StreetLamp": {"color": [1.0, 0.95, 0.85, 1], "rough": 0.3, "emissive": [0.15, 0.13, 0.1]},
+    "Mat_BldgBeige":  {"color": [0.690, 0.570, 0.390, 1], "rough": 0.85},
+    "Mat_BldgBrick":  {"color": [0.450, 0.150, 0.080, 1], "rough": 0.9},
+    "Mat_BldgBlueGrey": {"color": [0.340, 0.450, 0.570, 1], "rough": 0.8},
+    "Mat_BldgSand":   {"color": [0.670, 0.480, 0.270, 1], "rough": 0.85},
     "Mat_Water":      {"color": [0.30, 0.52, 0.62, 1], "rough": 0.15},
-    "Mat_Park":       {"color": [0.45, 0.62, 0.38, 1], "rough": 1.0},
+    "Mat_Park":       {"color": [0.150, 0.300, 0.070, 1], "rough": 1.0},
     "Mat_Concrete":   {"color": [0.72, 0.71, 0.68, 1], "rough": 0.9},
     "Mat_ParkFloor":  {"color": [0.35, 0.36, 0.36, 1], "rough": 0.9},
     "Mat_GreenCol":   {"color": [0.25, 0.62, 0.35, 1], "rough": 0.6},
@@ -80,12 +92,12 @@ MATERIALS = {
     "Mat_Screen":     {"color": [0.05, 0.05, 0.06, 1], "rough": 0.3, "emissive": [0.05, 0.07, 0.1]},
     "Mat_Lamp":       {"color": [1.0, 1.0, 0.9, 1], "rough": 0.3, "emissive": [1.0, 1.0, 0.85]},
     "Mat_BldgWhite":  {"color": [0.90, 0.90, 0.88, 1], "rough": 0.8},
-    "Mat_BldgGrey":   {"color": [0.68, 0.69, 0.71, 1], "rough": 0.8},
-    "Mat_BldgCream":  {"color": [0.93, 0.89, 0.80, 1], "rough": 0.8},
+    "Mat_BldgGrey":   {"color": [0.520, 0.540, 0.550, 1], "rough": 0.8},
+    "Mat_BldgCream":  {"color": [0.850, 0.750, 0.570, 1], "rough": 0.8},
     "Mat_BldgIndustrial": {"color": [0.62, 0.64, 0.66, 1], "rough": 0.7, "metal": 0.3},
     "Mat_Accent":     {"color": [0.85, 0.40, 0.25, 1], "rough": 0.7},
-    "Mat_Window":     {"color": [0.20, 0.27, 0.33, 1], "rough": 0.2, "metal": 0.3},
-    "Mat_RoofFlat":   {"color": [0.58, 0.58, 0.58, 1], "rough": 0.9},
+    "Mat_Window":     {"color": [0.16, 0.23, 0.30, 1], "rough": 0.12, "metal": 0.7},
+    "Mat_RoofFlat":   {"color": [0.200, 0.200, 0.185, 1], "rough": 0.9},
     "Mat_RoofTile":   {"color": [0.72, 0.35, 0.22, 1], "rough": 0.8},
     "Mat_RoofMetal":  {"color": [0.45, 0.55, 0.62, 1], "rough": 0.5, "metal": 0.4},
     "Mat_Hedge":      {"color": [0.18, 0.42, 0.16, 1], "rough": 1.0},
@@ -1289,6 +1301,12 @@ def building_meta(e, levels, estimated):
     return node, info, btype
 
 
+BLDG_PALETTE = ["Mat_BldgWhite", "Mat_BldgCream", "Mat_BldgGrey", "Mat_BldgBeige", "Mat_BldgWhite",
+                "Mat_BldgBlueGrey", "Mat_BldgSand", "Mat_BldgBrick", "Mat_BldgCream"]
+BLDG_POLYS = []          # ผังอาคารรอบ ๆ (world) ไว้กันไม่ให้ปลูกต้นไม้ทับ
+ROAD_SEGS = []           # (a, b, ครึ่งความกว้าง, ประเภท) ไว้กันต้นไม้ลงถนน + วางเสาไฟ
+
+
 def build_surroundings(parts):
     used = set()
     for e in BUILD_ELS:
@@ -1320,9 +1338,10 @@ def build_surroundings(parts):
             h, body_mat, roof_mat = levels * FLOOR_H, "Mat_BldgCream", "Mat_RoofFlat"
         else:
             h = levels * FLOOR_H + 0.8
-            body_mat = "Mat_BldgWhite" if e["id"] % 3 else "Mat_BldgGrey"
+            body_mat = BLDG_PALETTE[e["id"] % len(BLDG_PALETTE)]
             roof_mat = "Mat_RoofFlat"
         info["height_m"] = round(h, 1)
+        BLDG_POLYS.append(poly)
         info["footprint_m"] = footprint(poly)
         grp = f"Surroundings/{node}"
 
@@ -1360,6 +1379,34 @@ def build_surroundings(parts):
         GROUP_META[grp] = {"extras": info}
 
 
+PARK_POLYS = []
+
+
+def offset_run(run, d):
+    out = []
+    for i, p in enumerate(run):
+        a, b = run[max(i - 1, 0)], run[min(i + 1, len(run) - 1)]
+        l = math.dist(a, b) or 1.0
+        out.append((p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d))
+    return out
+
+
+def dashes(m, run, width, dash, period, y):
+    """เส้นประตามแนว run: ยาว dash ทุก ๆ period เมตร"""
+    s = 0.0
+    for a, b in zip(run, run[1:]):
+        l = math.dist(a, b)
+        t = (-s) % period
+        while t < l:
+            t1 = min(t + dash, l)
+            p0 = (a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l)
+            p1 = (a[0] + (b[0] - a[0]) * t1 / l, a[1] + (b[1] - a[1]) * t1 / l)
+            if t1 - t > 0.3:
+                m.ribbon([p0, p1], width, y)
+            t += period
+        s += l
+
+
 def build_context(parts):
     m = Mesh("Mat_Ground")
     m.rect(0, 0, 0, 2 * GROUND_HALF, 2 * GROUND_HALF)
@@ -1369,6 +1416,7 @@ def build_context(parts):
         return abs(p[0]) < GROUND_HALF - 1 and abs(p[1]) < GROUND_HALF - 1
 
     roads, foot, water, park = Mesh("Mat_Road"), Mesh("Mat_Footway"), Mesh("Mat_Water"), Mesh("Mat_Park")
+    lines = Mesh("Mat_RoadLine")
     widths = {"primary": 10.5, "primary_link": 6.0, "secondary": 9.0, "tertiary": 8.0, "residential": 6.0,
               "service": 4.5, "unclassified": 6.0}
     for e in CTX_ELS:
@@ -1392,6 +1440,7 @@ def build_context(parts):
         for run in runs:
             if hw in ("footway", "path", "pedestrian", "steps", "cycleway"):
                 foot.ribbon(run, 1.8, 0.05)
+                ROAD_SEGS.extend((a, b, 0.9, "foot") for a, b in zip(run, run[1:]))
             elif hw:
                 w = widths.get(hw, 4.5)
                 if t.get("service") in ("driveway", "parking_aisle"):
@@ -1399,18 +1448,171 @@ def build_context(parts):
                 if "lanes" in t and hw == "primary":
                     w = int(t["lanes"]) * 3.3
                 roads.ribbon(run, w, 0.04)
+                ROAD_SEGS.extend((a, b, w / 2, hw) for a, b in zip(run, run[1:]))
+                if hw in ("primary", "secondary", "tertiary", "residential", "unclassified") and w >= 6:
+                    dashes(lines, run, 0.15, 3.0, 9.0, 0.06)                 # เส้นประกึ่งกลางถนน
+                    if hw in ("primary", "secondary"):
+                        for side in (-1, 1):
+                            lines.ribbon(offset_run(run, side * (w / 2 - 0.5)), 0.15, 0.06)   # เส้นขอบทาง
             elif t.get("waterway") in ("canal", "river", "stream", "drain", "ditch"):
-                water.ribbon(run, 8.0 if t.get("waterway") == "canal" else 3.0, 0.03)
+                ww = 8.0 if t.get("waterway") == "canal" else 3.0
+                water.ribbon(run, ww, 0.03)
+                ROAD_SEGS.extend((a, b, ww / 2, "water") for a, b in zip(run, run[1:]))
         if (t.get("natural") == "water" or t.get("leisure") == "park" or t.get("landuse") == "grass") and \
                 len(pts) > 3 and all(inside(p) for p in pts):
             poly = pts[:-1] if math.dist(pts[0], pts[-1]) < 0.01 else pts
             (water if t.get("natural") == "water" else park).fill(poly, 0.02)
-    for name, m in (("Roads", roads), ("Footways", foot), ("Water_Canals", water), ("Parks", park)):
+            if t.get("natural") != "water":
+                PARK_POLYS.append(poly)
+    for name, m in (("Roads", roads), ("Road_Markings", lines), ("Footways", foot), ("Water_Canals", water),
+                    ("Parks", park)):
         if not m.empty:
             parts.append(("Site", name, m, None))
 
 
 GROUP_META = {}
+INSTANCED = []
+GREENERY = []           # (group, name, [Mesh ...], [(x, y, z, yaw, sxz, sy) ...]) → EXT_mesh_gpu_instancing
+
+
+class Grid:
+    """ตารางค้นหาเชิงพื้นที่แบบง่าย (cell 20 ม.)"""
+    def __init__(self, cell=20.0):
+        self.cell, self.cells = cell, {}
+
+    def keys(self, x0, z0, x1, z1):
+        c = self.cell
+        for i in range(int(math.floor(x0 / c)), int(math.floor(x1 / c)) + 1):
+            for j in range(int(math.floor(z0 / c)), int(math.floor(z1 / c)) + 1):
+                yield (i, j)
+
+    def add(self, item, x0, z0, x1, z1):
+        for k in self.keys(x0, z0, x1, z1):
+            self.cells.setdefault(k, []).append(item)
+
+    def near(self, x, z):
+        return self.cells.get((int(math.floor(x / self.cell)), int(math.floor(z / self.cell))), ())
+
+
+def icosa(m, cx, cy, cz, r, sy=1.0):
+    t = (1 + 5 ** 0.5) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+         (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    k = r / math.hypot(1, t)
+    v = [(cx + x * k, cy + y * k * sy, cz + z * k) for x, y, z in v]
+    faces = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2),
+             (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11),
+             (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    for f in faces:
+        pts = [v[i] for i in f]
+        c = tuple(sum(q[i] for q in pts) / 3 for i in range(3))
+        m.poly(pts, sub(c, (cx, cy, cz)))
+
+
+def build_greenery(parts):
+    """ต้นไม้ริมถนน/สวน/พื้นที่ว่าง + เสาไฟถนน (instanced)"""
+    rnd = random.Random(42)
+    # กรอบตัวสนาม + ลานหน้าอาคาร (local) ห้ามปลูก
+    lx0 = lz0 = 1e9
+    lx1 = lz1 = -1e9
+    for g, _, m, _ in parts:
+        if g.startswith("Stadium_Complex"):
+            for x, _, z in m.pos:
+                lx0, lx1, lz0, lz1 = min(lx0, x), max(lx1, x), min(lz0, z), max(lz1, z)
+
+    def in_stadium(p, pad):
+        x, z = to_local(p)
+        return lx0 - pad < x < lx1 + pad and lz0 - pad < z < lz1 + pad
+
+    roads, bldgs, taken = Grid(), Grid(), Grid(8.0)
+    for seg in ROAD_SEGS:
+        (a, b, hw, _) = seg
+        r = hw + 3
+        roads.add(seg, min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r)
+    for poly in BLDG_POLYS:
+        xs, zs = [q[0] for q in poly], [q[1] for q in poly]
+        bldgs.add(poly, min(xs) - 4, min(zs) - 4, max(xs) + 4, max(zs) + 4)
+
+    def clear(p, road_pad, bldg_pad, spacing):
+        if max(abs(p[0]), abs(p[1])) > GROUND_HALF - 6 or in_stadium(p, 4):
+            return False
+        for a, b, hw, _ in roads.near(*p):
+            if dist_seg(p, a, b) < hw + road_pad:
+                return False
+        for poly in bldgs.near(*p):
+            if pip(p, poly) or min(dist_seg(p, poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly))) < bldg_pad:
+                return False
+        for q in taken.near(*p):
+            if math.dist(p, q) < spacing:
+                return False
+        return True
+
+    trees = []
+
+    def plant(p, road_pad=1.2, bldg_pad=3.0, spacing=4.5):
+        if clear(p, road_pad, bldg_pad, spacing):
+            taken.add(p, p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5)
+            trees.append(p)
+
+    lamps = []
+    # 1) ริมถนน (สองข้าง) ทุก ~11 ม. + เสาไฟถนนทุก ~32 ม. บนถนนสายหลัก
+    for (a, b, hw, kind) in ROAD_SEGS:
+        if kind in ("foot", "water"):
+            continue
+        l = math.dist(a, b)
+        if l < 2:
+            continue
+        ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+        t = rnd.uniform(0, 11)
+        while t < l:
+            for side in (-1, 1):
+                off = hw + rnd.uniform(2.2, 3.5)
+                plant((a[0] + ux * t - uz * off * side, a[1] + uz * t + ux * off * side), road_pad=1.6)
+            t += rnd.uniform(9, 13)
+        if kind != "service" or hw >= 2.2:
+            t = 16.0
+            while t < l:
+                side = 1 if int(t // 32) % 2 else -1
+                off = hw + 0.8
+                p = (a[0] + ux * t - uz * off * side, a[1] + uz * t + ux * off * side)
+                if not in_stadium(p, 2) and max(abs(p[0]), abs(p[1])) < GROUND_HALF - 4:
+                    lamps.append((p, (uz * side, -ux * side)))       # หันหัวโคมเข้าหาถนน
+                t += 32.0
+    # 2) สวน/สนามหญ้าใน OSM: ปลูกถี่
+    for poly in PARK_POLYS:
+        xs, zs = [q[0] for q in poly], [q[1] for q in poly]
+        for x in frange(min(xs), max(xs), 9.0):
+            for z in frange(min(zs), max(zs), 9.0):
+                p = (x + rnd.uniform(-3, 3), z + rnd.uniform(-3, 3))
+                if pip(p, poly) and rnd.random() < 0.7:
+                    plant(p)
+    # 3) พื้นที่ว่างทั่วไป: กระจายห่าง ๆ แบบสุ่ม (ลักษณะวิทยาเขตที่มีต้นไม้แทรก)
+    for x in frange(-GROUND_HALF, GROUND_HALF, 16.0):
+        for z in frange(-GROUND_HALF, GROUND_HALF, 16.0):
+            if rnd.random() < 0.42:
+                plant((x + rnd.uniform(-6, 6), z + rnd.uniform(-6, 6)), road_pad=2.0, bldg_pad=4.0, spacing=6.0)
+
+    # ต้นไม้ 3 แบบ (สีใบต่างกัน) — เรขาคณิตชุดเดียว วางซ้ำด้วย instancing
+    for k, leaf in enumerate(("Mat_Leaf_A", "Mat_Leaf_B", "Mat_Leaf_C")):
+        trunk, crown = Mesh("Mat_Trunk"), Mesh(leaf)
+        trunk.cylinder(0, 0, 0, 0.2, 2.6, seg=6)
+        if k == 2:                                       # ทรงสูงชะลูด
+            icosa(crown, 0, 3.6, 0, 1.5, sy=1.6)
+            icosa(crown, 0, 5.2, 0, 1.0, sy=1.4)
+        else:                                            # ทรงพุ่มกว้าง (ก้ามปู/หูกวาง)
+            icosa(crown, 0, 3.4, 0, 2.1, sy=0.8)
+            icosa(crown, 0.9, 4.1, 0.4, 1.5, sy=0.85)
+            icosa(crown, -0.8, 4.0, -0.6, 1.4, sy=0.85)
+        inst = [(p[0], 0.0, p[1], rnd.uniform(0, 2 * math.pi), rnd.uniform(0.8, 1.45), rnd.uniform(0.85, 1.25))
+                for i, p in enumerate(trees) if i % 3 == k]
+        INSTANCED.append(("Site", f"Trees_{'ABC'[k]}", [trunk, crown], inst))
+    pole, head = Mesh("Mat_PoleDark"), Mesh("Mat_StreetLamp")
+    pole.cylinder(0, 0, 0, 0.09, 7.5, seg=6)
+    pole.box((0.9, 7.45, 0), (1.8, 0.1, 0.1))
+    head.box((1.75, 7.35, 0), (0.7, 0.16, 0.32))
+    INSTANCED.append(("Site", "Street_Lamps", [pole, head],
+                      [(p[0], 0.0, p[1], math.atan2(-d[1], d[0]), 1.0, 1.0) for p, d in lamps]))
+    return len(trees), len(lamps)
 
 
 def build_scene():
@@ -1418,6 +1620,7 @@ def build_scene():
     build_context(parts)
     build_surroundings(parts)
     build_stadium(parts)
+    GREENERY.extend(build_greenery(parts))
     STADIUM_INFO["footprint_m"] = footprint(S_WORLD)
     half = THETA / 2
     GROUP_META["Stadium_Complex"] = {
@@ -1483,6 +1686,39 @@ def write_glb(parts, path):
         mesh_node = len(nodes) - 1
         nodes[get_group(group)]["children"].append(mesh_node)
 
+    for group, name, prims, inst in INSTANCED:
+        if not inst:
+            continue
+        prim_list = []
+        for m in prims:
+            flat_p = [c for p in m.pos for c in p]
+            flat_n = [c for n in m.nrm for c in n]
+            vp = add_view(struct.pack(f"<{len(flat_p)}f", *flat_p), 34962)
+            vn = add_view(struct.pack(f"<{len(flat_n)}f", *flat_n), 34962)
+            vi = add_view(struct.pack(f"<{len(m.idx)}I", *m.idx), 34963)
+            accessors.append({"bufferView": vp, "componentType": 5126, "count": len(m.pos), "type": "VEC3",
+                              "min": [min(p[i] for p in m.pos) for i in range(3)],
+                              "max": [max(p[i] for p in m.pos) for i in range(3)]})
+            accessors.append({"bufferView": vn, "componentType": 5126, "count": len(m.nrm), "type": "VEC3"})
+            accessors.append({"bufferView": vi, "componentType": 5125, "count": len(m.idx), "type": "SCALAR"})
+            a = len(accessors)
+            prim_list.append({"attributes": {"POSITION": a - 3, "NORMAL": a - 2}, "indices": a - 1,
+                              "material": MAT_INDEX[m.material]})
+        meshes.append({"name": name, "primitives": prim_list})
+        attrs = {}
+        for key, typ, vals in (
+                ("TRANSLATION", "VEC3", [c for x, y, z, *_ in inst for c in (x, y, z)]),
+                ("ROTATION", "VEC4", [c for *_, yaw, _, _ in inst
+                                      for c in (0.0, math.sin(yaw / 2), 0.0, math.cos(yaw / 2))]),
+                ("SCALE", "VEC3", [c for *_, sxz, sy in inst for c in (sxz, sxz * sy, sxz)])):
+            v = add_view(struct.pack(f"<{len(vals)}f", *vals), None)
+            buffer_views[v].pop("target")
+            accessors.append({"bufferView": v, "componentType": 5126, "count": len(inst), "type": typ})
+            attrs[key] = len(accessors) - 1
+        nodes.append({"name": name, "mesh": len(meshes) - 1, "extras": {"instances": len(inst)},
+                      "extensions": {"EXT_mesh_gpu_instancing": {"attributes": attrs}}})
+        nodes[get_group(group)]["children"].append(len(nodes) - 1)
+
     nodes.append({"name": "KMUTNB_SportsScience_Area", "children": top_groups,
                   "extras": {"origin_lat": LAT0, "origin_lon": LON0, "axes": "X=east, Y=up, -Z=north, metres",
                              "attribution": "Map data © OpenStreetMap contributors (ODbL)"}})
@@ -1504,6 +1740,8 @@ def write_glb(parts, path):
             "scene": 0, "scenes": [{"name": "KMUTNB_SportsScience_Area", "nodes": [len(nodes) - 1]}],
             "nodes": nodes, "meshes": meshes, "materials": materials,
             "accessors": accessors, "bufferViews": buffer_views, "buffers": [{"byteLength": len(bin_data)}]}
+    if any(inst for *_, inst in INSTANCED):
+        gltf["extensionsUsed"] = ["EXT_mesh_gpu_instancing"]
     json_bytes = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     json_bytes += b" " * ((4 - len(json_bytes) % 4) % 4)
     while len(bin_data) % 4:
@@ -1525,5 +1763,6 @@ if __name__ == "__main__":
     nb = sum(1 for g in GROUP_META if g.startswith("Surroundings/"))
     print(f"stadium_kmutnb.glb: {len(parts)} mesh nodes, {tris:,} triangles, {size / 1024:.0f} KB")
     print(f"อาคารรอบ ๆ จาก OSM: {nb} หลัง (รัศมี {RADIUS:.0f} ม.)")
+    print(f"ต้นไม้ {GREENERY[0]} ต้น, เสาไฟถนน {GREENERY[1]} ต้น (instanced)")
     print(f"สนามหมุน {math.degrees(THETA):.1f}° | สนามหญ้า {FIELD_L:.0f}x{FIELD_W:.0f} ม. | "
           f"อาคารสนาม convex={is_convex(BPOLY)}")

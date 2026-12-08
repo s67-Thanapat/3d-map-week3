@@ -260,7 +260,7 @@ labelRenderer.setSize(innerWidth, innerHeight);
 Object.assign(labelRenderer.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
 view.appendChild(labelRenderer.domElement);
 
-const DAY_BG = new THREE.Color(0xfbf7f3), DUSK_BG = new THREE.Color(0xf6c9a8), NIGHT_BG = new THREE.Color(0x1f2633);
+const DAY_BG = new THREE.Color(0xcfe2ee), DUSK_BG = new THREE.Color(0xf6c9a8), NIGHT_BG = new THREE.Color(0x1f2633);
 const scene = new THREE.Scene();
 scene.background = DAY_BG.clone();
 scene.fog = new THREE.Fog(scene.background.clone(), 380, 900);
@@ -359,6 +359,7 @@ const gates = {};                 // gid → { joints: [{ group, axis }], open, 
 const floodLamps = [], floodSpots = [];
 let stadium = null, stadiumBox = null, localBox = null, hovered = null;
 const bldgMeshes = [];
+const nightGlow = [];       // วัสดุที่สว่างตอนกลางคืน: หน้าต่างอาคารรอบ ๆ, หัวโคมไฟถนน
 const HOVER = new THREE.Color(0xf26a21);
 const TOTAL_STALLS = 366;
 
@@ -384,14 +385,15 @@ new GLTFLoader().load('stadium_kmutnb.glb', (gltf) => {
       if (!/^(Front_|Spiral|Steps_|Floodlight)/.test(o.name))
         localBox.union(o.geometry.boundingBox);        // ตัวอาคารในพิกัดของสนามเอง (ไม่รวมการหมุนบนแผนที่)
     } else if (o.parent?.userData?.kind === 'building') {
-      o.material.color.lerp(new THREE.Color(0xffffff), 0.55);   // อาคารรอบ ๆ เป็นฉากหลัง
-      bldgMeshes.push(o);
+      bldgMeshes.push(o);                                // อาคารรอบ ๆ (ใช้สีจริงจาก .glb)
     }
     o.castShadow = !o.material.transparent && !/^(Ground|Roads|Footways|Water|Parks|Front_Road|Front_Lawn|Front_Crossing)/.test(o.name)
       && !/Lights$|Stalls$|Lane|Markings|MowStripes|Field_Lines/.test(o.name);
     o.receiveShadow = true;
     if (o.userData.pivot) armMeshes.push(o);
     if (/^Floodlight_\d+_Lamp$/.test(o.name)) floodLamps.push(o);
+    if (o.material.name === 'Mat_Window') nightGlow.push({ m: o.material, color: 0xffd28a, k: 0.55 });
+    if (o.material.name === 'Mat_StreetLamp') nightGlow.push({ m: o.material, color: 0xffe2b0, k: 3.0 });
   });
 
   // ข้อต่อไม้กั้น: THREE.Group วางที่จุดหมุนจาก extras แล้วย้ายแขนเข้าไป (attach เก็บตำแหน่งเดิม)
@@ -434,7 +436,7 @@ new GLTFLoader().load('stadium_kmutnb.glb', (gltf) => {
   const fieldC = new THREE.Box3().setFromObject(byName.get('Field_Grass')).getCenter(new THREE.Vector3());
   for (const lamp of floodLamps) {
     const p = new THREE.Box3().setFromObject(lamp).getCenter(new THREE.Vector3());
-    const s = new THREE.SpotLight(0xfff6e0, 0, 260, 0.62, 0.55, 0);
+    const s = new THREE.SpotLight(0xfff6e0, 0, 170, 0.5, 0.5, 0);
     s.position.copy(p);
     s.target.position.copy(fieldC);
     scene.add(s, s.target);
@@ -611,6 +613,10 @@ function applyTime() {
     for (const m of Array.isArray(o.material) ? o.material : [o.material])
       if ('envMapIntensity' in m) m.envMapIntensity = ibl;
   });
+  for (const g of nightGlow) {
+    g.m.emissive.setHex(g.color);
+    g.m.emissiveIntensity = state.night * g.k;
+  }
   const floodOn = state.flood === 'on' || (state.flood === 'auto' && state.night > 0.5);
   floodSpots.forEach((s) => { s.intensity = floodOn ? 5.5 : 0; });
   floodLamps.forEach((l) => { l.material.emissiveIntensity = floodOn ? 4 : 0.1; });
