@@ -687,9 +687,9 @@ def build_interior(put):
     put("Level1_Parking", "L1_Cars_Tyres", tyre, "รถยนต์ที่จอดอยู่")
 
     # ---- ไม้กั้นรถ ที่ทางเข้า-ออกทั้งสองด้าน ----
-    gate_box, arm_r, arm_w, booth, lane = (Mesh("Mat_Flag"), Mesh("Mat_SignRed"), Mesh("Mat_White"),
-                                           Mesh("Mat_BldgWhite"), Mesh("Mat_Line"))
+    gate_box, booth, lane = Mesh("Mat_Flag"), Mesh("Mat_BldgWhite"), Mesh("Mat_Line")
     for ent, n_in in ents:
+        gid = "E" if n_in[0] < 0 else "W"                       # ทางเข้าฝั่ง +X (ตะวันออกเฉียงใต้) / -X
         t_lat = (-n_in[1], n_in[0])
         gc = (ent[0] + n_in[0] * 7.0, ent[1] + n_in[1] * 7.0)
 
@@ -699,18 +699,27 @@ def build_interior(put):
         for s in (1, -1):
             bx, bz = at(gc, 0, s * 3.6)
             gate_box.beam((bx, yf, bz), (bx, yf + 1.1, bz), (n_in[0], 0, n_in[1]), 0.35, 0.35)
-            for k in range(6):                                    # แขนไม้กั้นลายแดงขาว
+            # แขนไม้กั้นลายแดงขาว: แยกเป็น node ของแต่ละแขน พร้อมจุดหมุน (pivot) + แกนหมุน (axis)
+            # ให้หน้าเว็บสร้าง THREE.Group เป็นข้อต่อแล้วยกแขนขึ้นได้จริง
+            arm_r, arm_w = Mesh("Mat_SignRed"), Mesh("Mat_White")
+            for k in range(6):
                 p0, p1 = at(gc, 0, s * (3.4 - k * 0.55)), at(gc, 0, s * (3.4 - (k + 1) * 0.55))
                 (arm_r if k % 2 == 0 else arm_w).beam((p0[0], yf + 1.0, p0[1]), (p1[0], yf + 1.0, p1[1]),
                                                       UP, 0.09, 0.09)
+            d = (-s * t_lat[0], -s * t_lat[1])                      # ทิศของแขนจากเสาเข้าหากลางช่อง
+            joint = {"gate": gid, "pivot": [round(bx, 3), round(yf + 1.0, 3), round(bz, 3)],
+                     "axis": [round(-d[1], 4), 0, round(d[0], 4)], "entry_dir": [round(n_in[0], 4), 0, round(n_in[1], 4)],
+                     "gate_center": [round(gc[0], 3), 0, round(gc[1], 3)]}
+            side = "L" if s > 0 else "R"
+            for mesh_, col in ((arm_r, "Red"), (arm_w, "White")):
+                put("Entrance", f"L1_Entrance_Gate_{gid}{side}_Arm_{col}", mesh_,
+                    f"ไม้กั้นรถทางเข้า-ออก ฝั่ง{'ตะวันออกเฉียงใต้' if gid == 'E' else 'ตะวันตกเฉียงเหนือ'} (กดเพื่อเปิด/ปิด)", joint)
         kx, kz = at(gc, -0.5, 0)
         booth.beam((kx, yf, kz), (kx, yf + 2.4, kz), (t_lat[0], 0, t_lat[1]), 1.2, 1.4)
         for a in frange(-2.0, 12.0, 1.0):                         # เส้นแบ่งช่องเข้า/ออก
             p0 = at(ent, a, 0)
             lane.rect(p0[0], yf + 0.012, p0[1], 0.15, 0.15)
     put("Entrance", "L1_Entrance_Barrier_Posts", gate_box, "ไม้กั้นรถทางเข้า-ออก (ด้านสั้นทั้งสองด้าน)")
-    put("Entrance", "L1_Entrance_Barrier_Arm_Red", arm_r, "ไม้กั้นรถทางเข้า-ออก")
-    put("Entrance", "L1_Entrance_Barrier_Arm_White", arm_w, "ไม้กั้นรถทางเข้า-ออก")
     put("Entrance", "L1_Entrance_Guard_Booth", booth, "ป้อมยาม/ตู้ควบคุมไม้กั้น")
     put("Entrance", "L1_Entrance_Lane_Marks", lane, "เส้นแบ่งช่องทางเข้า-ออก")
 
@@ -935,10 +944,10 @@ def build_stadium(parts):
     OUT = outward(P)
     IN = [mul(h, -1) for h in OUT]
 
-    def put(sub_group, name, m, label=None):
+    def put(sub_group, name, m, label=None, extra=None):
         if not m.empty:
             parts.append((f"{G}/{sub_group}", name, m,
-                          {"part_th": label or part_label(name), "level": level_of(name)}))
+                          {"part_th": label or part_label(name), "level": level_of(name), **(extra or {})}))
 
     def slab(name, mat, y0, y1, d=0.0):
         m = Mesh(mat)

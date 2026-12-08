@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>สนามฟุตบอลบนหลังคา มจพ. · 3D</title>
+<title>สนามฟุตบอลบนหลังคา มจพ. · Digital Twin 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #fbf7f3; --panel: #ffffff; --text: #2b2420; --muted: #8a7d74;
     --line: #f0e4da; --accent: #f26a21; --accent-dark: #d4561a; --accent-soft: #fff1e8;
-    --shadow: 0 8px 28px rgba(120, 60, 20, .12);
+    --ok: #2e9e5b; --shadow: 0 8px 28px rgba(120, 60, 20, .12);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
@@ -20,12 +20,41 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
 
   /* หัวเรื่อง */
-  #title { position: fixed; top: 16px; left: 16px; padding: 14px 18px; z-index: 5; max-width: 360px; }
+  #title { position: fixed; top: 16px; left: 16px; padding: 14px 18px; z-index: 6; width: 320px; }
   #title h1 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
   #title h1 b { color: var(--accent); }
   #title p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  #btn-ctrl { display: none; }
 
-  /* ตัวเลือกชั้น */
+  /* แผงควบคุม (ซ้าย) */
+  #ctrl { position: fixed; top: 112px; left: 16px; width: 320px; max-height: calc(100% - 180px); overflow-y: auto;
+    padding: 14px; z-index: 5; }
+  .sec + .sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .sec h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em;
+    display: flex; justify-content: space-between; align-items: baseline; }
+  .sec h3 b { color: var(--accent-dark); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg.wrap { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  .seg button, .chip { padding: 7px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff;
+    cursor: pointer; font-size: 12.5px; transition: border-color .15s, background .15s; }
+  .seg button:hover, .chip:hover { border-color: #f7b48f; }
+  .seg button.on, .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 8px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .play { width: 34px; height: 30px; border-radius: 10px; border: 1.5px solid var(--accent); background: var(--accent-soft);
+    color: var(--accent-dark); cursor: pointer; flex: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat { background: var(--accent-soft); border-radius: 10px; padding: 7px 8px; }
+  .stat b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--accent-dark); }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .calib { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 5px;
+    animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* ตัวเลือกชั้น (ขวา) */
   #floors { position: fixed; top: 16px; right: 16px; width: 300px; padding: 14px; z-index: 5; }
   #floors h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
   .floor { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 12px;
@@ -41,8 +70,6 @@
   .floor strong { display: block; font-size: 14.5px; font-weight: 600; }
   .floor span { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
   .floor.on strong { color: var(--accent-dark); }
-
-  /* คำอธิบายสัญลักษณ์ของชั้นที่เลือก */
   #legend { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; }
   #legend:empty { display: none; }
   #legend li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
@@ -57,42 +84,49 @@
     white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
   #picked.show { opacity: 1; transform: translate(-50%, 0); }
 
-  #tools { position: fixed; left: 16px; bottom: 34px; display: flex; gap: 8px; z-index: 4; }
+  #tools { position: fixed; right: 16px; bottom: 34px; display: flex; gap: 8px; z-index: 4; }
   #tools button { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel);
     cursor: pointer; box-shadow: var(--shadow); }
   #tools button:hover { border-color: var(--accent); color: var(--accent-dark); }
   #compass { width: 40px; height: 40px; padding: 0 !important; display: grid; place-items: center; }
   #hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 12px;
     color: var(--muted); z-index: 3; white-space: nowrap; }
-  #attr { position: fixed; left: 16px; bottom: 10px; font-size: 11px; color: var(--muted); z-index: 3; }
+  #attr { position: fixed; right: 16px; bottom: 10px; font-size: 11px; color: var(--muted); z-index: 3; }
   #attr a { color: inherit; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; color: var(--muted);
     background: var(--bg); font-size: 15px; }
 
-  /* ป้ายบนโมเดล */
+  /* ป้ายบนโมเดล (3D → 2D) */
   .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #fff;
     color: var(--text); border: 1.5px solid var(--accent); white-space: nowrap; pointer-events: auto; cursor: pointer;
     box-shadow: 0 3px 10px rgba(120,60,20,.18); display: flex; align-items: center; gap: 6px; }
   .tag i { width: 8px; height: 8px; border-radius: 50%; }
   .tag:hover { background: var(--accent); color: #fff; }
+  .tag.live { background: var(--accent); color: #fff; border-color: #fff; }
+  .tag.live i { background: #fff !important; animation: pulse 1.6s infinite; }
   body.notags .tag { display: none; }
 
   @media (max-width: 760px) {
-    #title { right: 16px; max-width: none; padding: 10px 14px; }
-    #title h1 { font-size: 16px; }
+    #title { right: 16px; width: auto; padding: 10px 14px; }
+    #title h1 { font-size: 16px; padding-right: 90px; }
+    #btn-ctrl { display: block; position: absolute; top: 10px; right: 10px; padding: 7px 12px; border-radius: 999px;
+      border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; cursor: pointer; }
+    #ctrl { display: none; top: 86px; right: 16px; width: auto; max-height: calc(100% - 300px); }
+    body.ctrl-open #ctrl { display: block; }
     #floors { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-radius: 16px 16px 0 0; padding: 12px; }
     #floors h2 { display: none; }
     #floor-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .floor { flex-direction: column; text-align: center; gap: 4px; padding: 8px 4px; margin: 0; }
     .floor span { display: none; }
     .floor strong { font-size: 12.5px; }
-    #legend { display: flex; flex-wrap: wrap; gap: 2px 6px; max-height: 92px; overflow-y: auto; }
+    #legend { display: flex; flex-wrap: wrap; gap: 2px 6px; max-height: 70px; overflow-y: auto; }
     #legend li { padding: 3px 6px; font-size: 12px; }
     #legend small { display: none; }
-    #tools { top: 96px; bottom: auto; right: 16px; left: auto; flex-direction: column; }
+    #tools { top: 86px; bottom: auto; right: 16px; flex-direction: column; }
+    body.ctrl-open #tools { display: none; }
     #tools #btn-tags { display: none; }
     #hint, #attr { display: none; }
-    #picked { bottom: auto; top: 96px; }
+    #picked { bottom: auto; top: 86px; }
   }
 </style>
 <script type="importmap">
@@ -108,8 +142,59 @@
 
 <header id="title" class="card">
   <h1><b>สนามฟุตบอลบนหลังคา</b> มจพ.</h1>
-  <p>อาคารปฏิบัติการด้านวิทยาศาสตร์การกีฬา · โมเดล 3 มิติ</p>
+  <p>อาคารปฏิบัติการด้านวิทยาศาสตร์การกีฬา · Digital Twin 3D</p>
+  <button id="btn-ctrl" aria-expanded="false">ควบคุม</button>
 </header>
+
+<aside id="ctrl" class="card" aria-label="แผงควบคุม">
+  <div class="sec">
+    <h3>กล้อง</h3>
+    <div class="seg" id="cam-mode">
+      <button data-cam="persp" class="on">มุมมองปกติ (Perspective)</button>
+      <button data-cam="iso">ไอโซเมตริก (Ortho)</button>
+    </div>
+    <div class="seg wrap" id="focus" style="margin-top:6px">
+      <button data-focus="all">ทั้งอาคาร</button>
+      <button data-focus="field">สนาม</button>
+      <button data-focus="fitness">ฟิตเนส</button>
+      <button data-focus="gateE">ทางเข้ารถ</button>
+      <button data-focus="stair">บันไดวน</button>
+      <button data-focus="parking">ลานจอด</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>เวลา · แสงและเงา <b id="clock">15:00</b></h3>
+    <div class="row">
+      <button class="play" id="btn-play" title="เล่นเวลา (ดูเงาเคลื่อน)" aria-label="เล่นเวลา">▶</button>
+      <input type="range" id="hour" min="5.5" max="21.5" step="0.05" value="15" aria-label="เวลา">
+    </div>
+    <div class="row chips" style="margin-top:8px">
+      <button class="chip on" data-light="sun">แสงแดด</button>
+      <button class="chip on" data-light="sky">แสงฟ้า</button>
+      <button class="chip on" data-light="shadow">เงา</button>
+      <button class="chip" data-light="flood">ไฟสนาม: อัตโนมัติ</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>ไม้กั้นรถ · จำลองรถเข้าลานจอด</h3>
+    <div class="seg">
+      <button id="btn-gates">ยกไม้กั้น</button>
+      <button id="btn-cars">เริ่มจำลองรถ</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3><span><span class="dot"></span>ข้อมูลสด (จำลอง)</span></h3>
+    <div class="stat-grid">
+      <div class="stat"><b id="t-park">–</b><span>ที่จอดว่าง</span></div>
+      <div class="stat"><b id="t-fit">–</b><span>คนในฟิตเนส</span></div>
+      <div class="stat"><b id="t-temp">–</b><span>อุณหภูมิสนาม</span></div>
+    </div>
+    <div class="calib" id="calib"></div>
+  </div>
+</aside>
 
 <nav id="floors" class="card" aria-label="เลือกชั้น">
   <h2>ดูทีละชั้น</h2>
@@ -135,14 +220,14 @@
 
 <div id="picked"></div>
 <div id="tools">
-  <button id="compass" class="card" title="ทิศเหนือ" aria-label="ทิศเหนือ">
+  <button id="compass" class="card" title="หันทิศเหนือขึ้น" aria-label="หันทิศเหนือขึ้น">
     <svg width="22" height="22" viewBox="0 0 26 26"><path d="M13 2 L18 14 L13 11.5 L8 14 Z" fill="#f26a21"/>
     <path d="M13 24 L8 12 L13 14.5 L18 12 Z" fill="#c9b8ab"/></svg>
   </button>
   <button id="btn-reset">มุมมองเริ่มต้น</button>
   <button id="btn-tags">ซ่อนป้าย</button>
 </div>
-<div id="hint">ลากเพื่อเลื่อน · คลิกขวาลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกที่ส่วนต่าง ๆ เพื่อดูชื่อ</div>
+<div id="hint">ลากเพื่อเลื่อน · คลิกขวาลากเพื่อหมุน · เลื่อนล้อเพื่อซูม · คลิกชิ้นส่วนเพื่อดูชื่อ · คลิกไม้กั้นเพื่อเปิด/ปิด</div>
 <div id="attr">ข้อมูลแผนที่ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 
 <script type="module">
@@ -152,13 +237,22 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const view = document.getElementById('view');
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const gauss = (x, mu, s) => Math.exp(-(((x - mu) / s) ** 2));
+const MOBILE = innerWidth < 760;
+
+// ---------------------------------------------------------------------------
+// 01 · Renderer & Lighting: ACESFilmic + sRGB + PCFSoftShadowMap + RoomEnvironment IBL
+const view = $('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
 view.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer();
@@ -166,96 +260,199 @@ labelRenderer.setSize(innerWidth, innerHeight);
 Object.assign(labelRenderer.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
 view.appendChild(labelRenderer.domElement);
 
+const DAY_BG = new THREE.Color(0xfbf7f3), DUSK_BG = new THREE.Color(0xf6c9a8), NIGHT_BG = new THREE.Color(0x1f2633);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xfbf7f3);
-scene.fog = new THREE.Fog(scene.background, 380, 900);
+scene.background = DAY_BG.clone();
+scene.fog = new THREE.Fog(scene.background.clone(), 380, 900);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 3000);
-const HOME = { pos: new THREE.Vector3(115, 125, 165), target: new THREE.Vector3(0, 4, 0) };
-if (innerWidth < 760) HOME.pos.multiplyScalar(1.5);
-camera.position.copy(HOME.pos);
-const controls = new MapControls(camera, renderer.domElement);
-controls.target.copy(HOME.target);
-window.__view = { camera, controls };   // ใช้ตรวจสอบ/ตั้งมุมกล้องจาก console
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.47;
-controls.minDistance = 20;
-controls.maxDistance = 600;
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b8a8, 1.2));
-const sun = new THREE.DirectionalLight(0xfff1e0, 2.2);
-sun.position.set(-180, 300, 140);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xc9b8a8, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1e0, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 900 });
-sun.shadow.bias = -0.0005;
-scene.add(sun);
+const SHADOW_RES = !MOBILE && renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048;
+sun.shadow.mapSize.set(SHADOW_RES, SHADOW_RES);
+Object.assign(sun.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, near: 50, far: 1000 });
+sun.shadow.bias = -0.0005;        // กัน shadow acne (สไลด์ 9)
+sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
 
 // ---------------------------------------------------------------------------
-// ชั้นของสนาม: ชิ้นส่วนที่ level > rank จะถูกซ่อน (level มาจาก extras ใน .glb)
+// 03 · Dual camera: Perspective (orbit) + Isometric (orthographic)
+const persp = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 3000);
+const HOME = { pos: new THREE.Vector3(115, 125, 165), target: new THREE.Vector3(0, 4, 0) };
+if (MOBILE) HOME.pos.multiplyScalar(1.5);
+persp.position.copy(HOME.pos);
+const ctlP = new MapControls(persp, renderer.domElement);
+ctlP.target.copy(HOME.target);
+Object.assign(ctlP, { enableDamping: true, maxPolarAngle: Math.PI * 0.47, minDistance: 20, maxDistance: 600 });
+
+const ISO_H = 110;                                     // ครึ่งความสูงของกรอบภาพ (ม.) ที่ zoom = 1
+const ISO_DIR = new THREE.Vector3(-1, 1, 1).normalize(); // มุมไอโซเมตริกมาตรฐาน (35.26° จากพื้น) มองจากทิศตะวันตกเฉียงใต้ ไม่มีตึกบัง
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 4000);
+const ctlO = new MapControls(ortho, renderer.domElement);
+Object.assign(ctlO, { enableDamping: true, enableRotate: false, minZoom: 0.4, maxZoom: 12, enabled: false });
+// เลื่อนจุดกึ่งกลางภาพไปไว้กลางพื้นที่ว่างระหว่างแผงซ้าย/ขวา (setViewOffset) เพื่อให้จุดที่กล้องโฟกัสไม่ถูกแผงบัง
+function fitViews() {
+  const w = innerWidth, h = innerHeight;
+  let off = 0, offY = 0;
+  const fr = $('floors').getBoundingClientRect();
+  if (w >= 760) {
+    const L = $('ctrl').getBoundingClientRect().right;
+    const R = fr.width ? fr.left : w;
+    off = clamp(Math.round((L + R) / 2 - w / 2), -w / 4, w / 4);
+  } else {                                       // มือถือ: แผงเลือกชั้นอยู่ด้านล่าง → เลื่อนกึ่งกลางขึ้น
+    const T = document.querySelector('header, #title, .title')?.getBoundingClientRect().bottom ?? 0;
+    const B = fr.height ? fr.top : h;
+    offY = clamp(Math.round((T + B) / 2 - h / 2), -h / 4, h / 4);
+  }
+  const fullW = w + 2 * Math.abs(off), x = off > 0 ? 0 : 2 * Math.abs(off);
+  const fullH = h + 2 * Math.abs(offY), y = offY > 0 ? 0 : 2 * Math.abs(offY);
+  persp.aspect = fullW / fullH;
+  persp.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(45 / 2)) * fullH / h));   // คงขนาดภาพเดิม
+  persp.setViewOffset(fullW, fullH, x, y, w, h);
+  const a = fullW / fullH, hh = ISO_H * fullH / h;
+  Object.assign(ortho, { left: -hh * a, right: hh * a, top: hh, bottom: -hh });
+  ortho.setViewOffset(fullW, fullH, x, y, w, h);
+  ortho.updateProjectionMatrix();
+}
+fitViews();
+let cam = persp, ctl = ctlP;
+window.__view = { get camera() { return cam; }, get controls() { return ctl; }, get scene() { return scene; }, get gates() { return gates; } };   // ใช้ตรวจสอบจาก console
+
+// ---------------------------------------------------------------------------
 const FLOORS = {
   all:    { rank: 99, dist: 210, y: 4 },
   roof:   { rank: 3,  dist: 150, y: 6 },
   ground: { rank: 1,  dist: 125, y: 1 },
 };
-// ป้ายและคำอธิบายสัญลักษณ์ของแต่ละชั้น: mesh ที่ใช้หาตำแหน่ง, แยกซ้าย/ขวาตามแกน x ของสนาม (split)
+// ป้ายของแต่ละชั้น: mesh ที่ใช้หาตำแหน่ง, split = แยก 2 กลุ่มตามแกน x ของสนาม, live = ป้ายข้อมูลสด
 const TAGS = {
   all: [
-    { text: 'สนามฟุตบอลบนหลังคา', mesh: 'Field_Grass', color: '#4caf50' },
-    { text: 'อัฒจันทร์', mesh: 'Stand_Main', color: '#9e9e9e' },
+    { text: 'สนามฟุตบอลบนหลังคา', mesh: 'Field_Grass', color: '#4caf50', live: 'field' },
+    { text: 'ลานจอดรถ', mesh: 'L1_Parking_Stalls', color: '#7f8c99', live: 'parking' },
+    { text: 'KMUTNB Fitness', mesh: 'L1_Fitness_Floor', color: '#dc4d2b', live: 'fitness' },
     { text: 'บันไดวน (จุดถ่ายรูป)', mesh: 'Spiral_Stair_Walls', color: '#e53935' },
-    { text: 'บันไดขึ้นทางเดินหน้าอาคาร', mesh: 'Steps_Front_Footway', color: '#bdb3aa' },
   ],
   roof: [
-    { text: 'สนามหญ้าเทียม', mesh: 'Field_Grass', color: '#4caf50', note: '95 × 61 ม.' },
+    { text: 'สนามหญ้าเทียม', mesh: 'Field_Grass', color: '#4caf50', note: '95 × 61 ม.', live: 'field' },
     { text: 'ลู่วิ่ง', mesh: 'Track_Running', color: '#e2734a', note: '5 ลู่', at: 'Track_Lane_Lines' },
     { text: 'อัฒจันทร์', mesh: 'Stand_Main', color: '#9e9e9e' },
     { text: 'ทางออกบันได', mesh: 'Roof_Stair_Lift_Core', color: '#8d8d8d', split: true, note: '2 จุด' },
     { text: 'บันไดวน', mesh: 'Spiral_Stair_Walls', color: '#e53935' },
   ],
   ground: [
-    { text: 'KMUTNB Fitness', mesh: 'L1_Fitness_Floor', color: '#dc4d2b' },
+    { text: 'KMUTNB Fitness', mesh: 'L1_Fitness_Floor', color: '#dc4d2b', live: 'fitness' },
     { text: 'ห้องเก็บของ', mesh: 'L1_Storage_Floor', color: '#b0a59b' },
     { text: 'ห้องกิจกรรม', mesh: 'L1_Activity_Floor', color: '#c9955c' },
-    { text: 'ลานจอดรถ', mesh: 'L1_Parking_Stalls', color: '#7f8c99' },
-    { text: 'ทางรถเข้า-ออก', mesh: 'L1_Entrance_Guard_Booth', color: '#f2b705', split: true, note: '2 ทาง มีไม้กั้น' },
+    { text: 'ลานจอดรถ', mesh: 'L1_Parking_Stalls', color: '#7f8c99', live: 'parking' },
+    { text: 'ทางรถเข้า-ออก', mesh: 'L1_Entrance_Guard_Booth', color: '#f2b705', split: true, note: 'คลิกไม้กั้นได้', live: 'gate' },
     { text: 'บันไดขึ้นสนาม', mesh: 'L1_Stair_Lift_Core', color: '#8d8d8d', split: true, note: '2 จุด' },
     { text: 'บันไดวน', mesh: 'Spiral_Stair_Walls', color: '#e53935' },
   ],
 };
 
-const pickable = new Set();       // mesh ของตัวสนามที่คลิกได้
+const pickable = new Set();
 const byName = new Map();
-let stadium = null, stadiumBox = null, hovered = null;
+const gates = {};                 // gid → { joints: [{ group, axis }], open, target, center, dir }
+const floodLamps = [], floodSpots = [];
+let stadium = null, stadiumBox = null, localBox = null, hovered = null;
+const bldgMeshes = [];
 const HOVER = new THREE.Color(0xf26a21);
+const TOTAL_STALLS = 366;
 
+// ---------------------------------------------------------------------------
+// 02 · Load, calibrate (Box3) & articulate the .glb
 new GLTFLoader().load('stadium_kmutnb.glb', (gltf) => {
   const root = gltf.scene;
   scene.add(root);
   root.updateMatrixWorld(true);
   stadium = root.getObjectByName('Stadium_Complex');
   stadiumBox = new THREE.Box3().setFromObject(stadium);
+
+  localBox = new THREE.Box3();
+  const armMeshes = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
     byName.set(o.name, o);
     o.material = o.material.clone();
     o.material.userData.baseEmissive = o.material.emissive.clone();
-    const inStadium = isUnder(o, stadium);
-    if (inStadium) pickable.add(o);
-    else if (o.parent?.userData?.kind === 'building') {
-      // อาคารรอบ ๆ: ทำให้จางลงเป็นฉากหลัง
-      o.material.color.lerp(new THREE.Color(0xffffff), 0.55);
+    if (isUnder(o, stadium)) {
+      pickable.add(o);
+      o.geometry.computeBoundingBox();
+      if (!/^(Front_|Spiral|Steps_|Floodlight)/.test(o.name))
+        localBox.union(o.geometry.boundingBox);        // ตัวอาคารในพิกัดของสนามเอง (ไม่รวมการหมุนบนแผนที่)
+    } else if (o.parent?.userData?.kind === 'building') {
+      o.material.color.lerp(new THREE.Color(0xffffff), 0.55);   // อาคารรอบ ๆ เป็นฉากหลัง
+      bldgMeshes.push(o);
     }
-    o.castShadow = !o.material.transparent && !/^(Ground|Roads|Footways|Water|Parks)/.test(o.name);
+    o.castShadow = !o.material.transparent && !/^(Ground|Roads|Footways|Water|Parks|Front_Road|Front_Lawn|Front_Crossing)/.test(o.name)
+      && !/Lights$|Stalls$|Lane|Markings|MowStripes|Field_Lines/.test(o.name);
     o.receiveShadow = true;
+    if (o.userData.pivot) armMeshes.push(o);
+    if (/^Floodlight_\d+_Lamp$/.test(o.name)) floodLamps.push(o);
   });
+
+  // ข้อต่อไม้กั้น: THREE.Group วางที่จุดหมุนจาก extras แล้วย้ายแขนเข้าไป (attach เก็บตำแหน่งเดิม)
+  const joints = new Map();
+  for (const m of armMeshes) {
+    const key = m.name.replace(/_Arm_(Red|White)$/, '');
+    let j = joints.get(key);
+    if (!j) {
+      const group = new THREE.Group();
+      group.name = key + '_Joint';
+      group.position.fromArray(m.userData.pivot);
+      m.parent.add(group);
+      group.updateMatrixWorld(true);
+      j = { group, axis: new THREE.Vector3().fromArray(m.userData.axis).normalize() };
+      joints.set(key, j);
+      const gid = m.userData.gate;
+      gates[gid] ??= { joints: [], open: 0, target: 0, parent: m.parent,
+        center: new THREE.Vector3().fromArray(m.userData.gate_center),
+        dir: new THREE.Vector3().fromArray(m.userData.entry_dir).normalize() };
+      gates[gid].joints.push(j);
+    }
+    (j.bb ??= new THREE.Box3()).union(m.geometry.boundingBox);
+    j.src = m;
+    j.group.attach(m);
+  }
+  // กล่องรับคลิกโปร่งใส 1 กล่องต่อแขน: แขนไม้กั้นบางแค่ ~10 ซม. คลิกโดนยาก รังสีทะลุไปโดนพื้น
+  for (const [key, j] of joints) {
+    const bb = j.bb.clone().expandByScalar(0.6);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(...bb.getSize(new THREE.Vector3()).toArray()),
+      new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    hit.material.userData.baseEmissive = hit.material.emissive.clone();
+    hit.position.copy(bb.getCenter(new THREE.Vector3()));
+    hit.name = key + '_Hit';
+    hit.userData = { level: j.src.userData.level, part_th: j.src.userData.part_th };
+    j.src.parent.parent.add(hit);     // ข้าง ๆ joint group (ไม่หมุนตามแขน)
+    pickable.add(hit);
+  }
+
+  // ไฟสนาม: SpotLight จริง 4 ดวง ชี้ลงกลางสนาม (เปิดตอนกลางคืน)
+  const fieldC = new THREE.Box3().setFromObject(byName.get('Field_Grass')).getCenter(new THREE.Vector3());
+  for (const lamp of floodLamps) {
+    const p = new THREE.Box3().setFromObject(lamp).getCenter(new THREE.Vector3());
+    const s = new THREE.SpotLight(0xfff6e0, 0, 260, 0.62, 0.55, 0);
+    s.position.copy(p);
+    s.target.position.copy(fieldC);
+    scene.add(s, s.target);
+    floodSpots.push(s);
+  }
+
+  const size = localBox.getSize(new THREE.Vector3());
+  const c = stadiumBox.getCenter(new THREE.Vector3());
+  HOME.target.set(c.x, 4, c.z);
+  $('calib').innerHTML = `Box3 ตัวอาคาร: ${size.x.toFixed(1)} × ${size.z.toFixed(1)} ม. สูงรวมหลังคา ${size.y.toFixed(1)} ม.<br>` +
+    `หน่วยเมตร · Y-up · ${pickable.size} ชิ้นส่วนที่คลิกได้ · เงา ${SHADOW_RES}px`;
+
   buildTags();
   setFloor('all', false);
-  document.getElementById('loading').remove();
+  applyTime();
+  $('loading').remove();
 }, undefined, (err) => {
-  document.getElementById('loading').textContent = 'โหลดโมเดลไม่ได้ — ต้องเปิดผ่าน web server (เช่น python -m http.server)';
+  $('loading').textContent = 'โหลดโมเดลไม่ได้ — ต้องเปิดผ่าน web server (เช่น python -m http.server)';
   console.error(err);
 });
 
@@ -264,7 +461,8 @@ function isUnder(o, parent) {
   return false;
 }
 
-// จุดยึดป้าย: กึ่งกลางด้านบนของ mesh (หรือแยกเป็น 2 กลุ่มซ้าย/ขวาตามแกน x ของสนาม)
+// ---------------------------------------------------------------------------
+// ป้าย 3D → 2D (CSS2D) + คำอธิบายสัญลักษณ์
 function anchors(t) {
   const m = byName.get(t.at || t.mesh);
   if (!m) return [];
@@ -282,28 +480,28 @@ function anchors(t) {
   });
 }
 
-const tagObjs = [];               // { floor, obj }
-const legend = document.getElementById('legend');
+const tagObjs = [];               // { floor, obj, t, span, idx }
+const legend = $('legend');
 function buildTags() {
   for (const [floor, list] of Object.entries(TAGS)) {
     for (const t of list) {
       t.points = anchors(t);
-      for (const p of t.points) {
+      t.points.forEach((p, idx) => {
         const el = document.createElement('div');
-        el.className = 'tag';
-        el.innerHTML = `<i style="background:${t.color}"></i>`;
-        el.append(t.text);
-        el.addEventListener('click', (ev) => { ev.stopPropagation(); flyToPoint(p, 55); });
+        el.className = 'tag' + (t.live ? ' live' : '');
+        el.innerHTML = `<i style="background:${t.color}"></i><span></span>`;
+        const span = el.querySelector('span');
+        span.textContent = t.text;
+        el.addEventListener('click', (ev) => { ev.stopPropagation(); focusPoint(p, 55); });
         const obj = new CSS2DObject(el);
         obj.position.copy(p);
         obj.visible = false;
         scene.add(obj);
-        tagObjs.push({ floor, obj });
-      }
+        tagObjs.push({ floor, obj, t, span, idx });
+      });
     }
   }
 }
-
 function renderLegend(floor) {
   legend.innerHTML = '';
   for (const t of TAGS[floor]) {
@@ -312,21 +510,24 @@ function renderLegend(floor) {
     li.innerHTML = `<i style="background:${t.color}"></i><span></span>${t.note ? '<small></small>' : ''}`;
     li.querySelector('span').textContent = t.text;
     if (t.note) li.querySelector('small').textContent = t.note;
-    li.addEventListener('click', () => flyToPoint(t.points[0], 55));
+    li.addEventListener('click', () => focusPoint(t.points[0], 55));
     legend.appendChild(li);
   }
 }
 
 // ---------------------------------------------------------------------------
+// 03 · Lerp camera focus (ใช้ได้ทั้งสองกล้อง)
 let flight = null;
-function flyTo(target, pos) {
-  flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toTarget: target, toPos: pos };
+function flyTo(target, pos, zoom) {
+  flight = { t: 0, fromPos: cam.position.clone(), fromTarget: ctl.target.clone(), toTarget: target.clone(),
+    toPos: pos.clone(), fromZoom: cam.zoom, toZoom: zoom ?? cam.zoom };
 }
-function flyToPoint(p, dist) {
-  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
-  const t = p.clone().setY(p.y - 2.5);
-  flyTo(t, t.clone().add(dir.multiplyScalar(dist * 0.7)).setY(t.y + dist * 0.75));
+function viewAt(target, dist) {
+  if (cam === ortho) return flyTo(target, target.clone().addScaledVector(ISO_DIR, 800), clamp(ISO_H / (dist * 0.5), 0.4, 12));
+  const dir = cam.position.clone().sub(ctl.target).setY(0).normalize();
+  flyTo(target, target.clone().addScaledVector(dir, dist * 0.6).setY(target.y + dist * 0.8));
 }
+function focusPoint(p, dist) { viewAt(p.clone().setY(p.y - 2.5), dist); }
 
 const floorBtns = [...document.querySelectorAll('.floor')];
 let current = 'all';
@@ -342,41 +543,227 @@ function setFloor(floor, fly = true) {
   showPicked(null);
   if (fly && stadiumBox) {
     const c = stadiumBox.getCenter(new THREE.Vector3()).setY(f.y);
-    const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
-    const d = f.dist * (innerWidth < 760 ? 1.6 : 1);          // จอเล็ก: ถอยกล้องออก ให้เห็นทั้งสนาม
-    flyTo(c, c.clone().add(dir.multiplyScalar(d * 0.6)).setY(c.y + d * 0.8));
+    viewAt(c, f.dist * (MOBILE ? 1.6 : 1));
   }
 }
 floorBtns.forEach((b) => b.addEventListener('click', () => setFloor(b.dataset.floor)));
 
+function setCamera(mode) {
+  const target = ctl.target.clone();
+  document.querySelectorAll('#cam-mode button').forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
+  flight = null;
+  if (mode === 'iso') {
+    ortho.position.copy(target).addScaledVector(ISO_DIR, 800);
+    ortho.zoom = clamp(ISO_H / (cam.position.distanceTo(target) * 0.5), 0.4, 12);
+    ortho.updateProjectionMatrix();
+    ctlO.target.copy(target);
+    cam = ortho; ctl = ctlO; ctlP.enabled = false; ctlO.enabled = true;
+  } else {
+    ctlP.target.copy(target);
+    cam = persp; ctl = ctlP; ctlO.enabled = false; ctlP.enabled = true;
+  }
+  ctl.update();
+}
+document.querySelectorAll('#cam-mode button').forEach((b) => b.addEventListener('click', () => setCamera(b.dataset.cam)));
+
+const FOCUS = {
+  all: () => setFloor('all'),
+  field: () => { setFloor('roof', false); focusMesh('Field_Grass', 120); },
+  fitness: () => { setFloor('ground', false); focusMesh('L1_Fitness_Floor', 55); },
+  parking: () => { setFloor('ground', false); focusMesh('L1_Parking_Stalls', 110); },
+  gateE: () => { setFloor('ground', false); const g = gates.E; if (g) focusPoint(localToWorld(g, g.center).setY(3), 40); },
+  stair: () => { setFloor('all', false); focusMesh('Spiral_Stair_Walls', 45); },
+};
+function focusMesh(name, dist) {
+  const m = byName.get(name);
+  if (!m) return;
+  const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+  viewAt(c, dist);
+}
+document.querySelectorAll('#focus button').forEach((b) => b.addEventListener('click', () => FOCUS[b.dataset.focus]()));
+
 // ---------------------------------------------------------------------------
-// คลิก/ชี้ที่ชิ้นส่วนของสนาม → แสดงชื่อส่วนนั้น
+// เวลา → ตำแหน่งดวงอาทิตย์ เงา ไฟสนาม (state-driven visuals)
+const state = { hour: 15, playing: false, sun: true, sky: true, shadow: true, flood: 'auto', night: 0 };
+const tmp = new THREE.Vector3();
+function applyTime() {
+  const h = state.hour;
+  const a = (h - 6) / 12 * Math.PI;                    // 06:00 ขึ้นทิศตะวันออก → 18:00 ตกทิศตะวันตก
+  const el = Math.sin(a);
+  const day = smooth(-0.05, 0.35, el);
+  state.night = 1 - smooth(-0.12, 0.12, el);
+  const c = stadiumBox ? stadiumBox.getCenter(tmp) : tmp.set(0, 0, 0);
+  const dir = new THREE.Vector3(Math.cos(a), Math.max(el, 0.08) * 1.15, 0.38).normalize();   // ใต้ฟ้าเฉียงใต้ (ละติจูด 13.8°)
+  sun.target.position.copy(c);
+  sun.position.copy(c).addScaledVector(dir, 450);
+  sun.intensity = state.sun ? 2.8 * day : 0;
+  sun.color.setHex(0xffa66b).lerp(new THREE.Color(0xfff3e4), smooth(0.05, 0.5, el));
+  sun.castShadow = state.shadow;
+  hemi.intensity = state.sky ? 0.18 + 0.9 * day : 0.05;
+  const dusk = gauss(el, 0.05, 0.18) * (1 - state.night);
+  scene.background.copy(DAY_BG).lerp(DUSK_BG, dusk * 0.8).lerp(NIGHT_BG, state.night);
+  scene.fog.color.copy(scene.background);
+  renderer.toneMappingExposure = 1 - 0.15 * state.night;
+  // RoomEnvironment (IBL) สว่างคงที่ ต้องหรี่ตามเวลา ไม่งั้นกลางคืนยังสว่างเหมือนกลางวัน (three r160 ยังไม่มี scene.environmentIntensity)
+  const ibl = state.sky ? 0.12 + 0.88 * day : 0.08;
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material])
+      if ('envMapIntensity' in m) m.envMapIntensity = ibl;
+  });
+  const floodOn = state.flood === 'on' || (state.flood === 'auto' && state.night > 0.5);
+  floodSpots.forEach((s) => { s.intensity = floodOn ? 5.5 : 0; });
+  floodLamps.forEach((l) => { l.material.emissiveIntensity = floodOn ? 4 : 0.1; });
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 5) * 5;
+  $('clock').textContent = `${String(hh + (mm === 60 ? 1 : 0)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+  updateTelemetry();
+}
+$('hour').addEventListener('input', (e) => { state.hour = Number(e.target.value); applyTime(); });
+$('btn-play').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('btn-play').textContent = state.playing ? '❚❚' : '▶';
+});
+const floodLabels = { auto: 'ไฟสนาม: อัตโนมัติ', on: 'ไฟสนาม: เปิด', off: 'ไฟสนาม: ปิด' };
+document.querySelectorAll('[data-light]').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.light;
+  if (k === 'flood') {
+    state.flood = { auto: 'on', on: 'off', off: 'auto' }[state.flood];
+    b.textContent = floodLabels[state.flood];
+    b.classList.toggle('on', state.flood !== 'auto');
+  } else {
+    state[k] = !state[k];
+    b.classList.toggle('on', state[k]);
+  }
+  applyTime();
+}));
+
+// ---------------------------------------------------------------------------
+// ข้อมูลสด (จำลองตามช่วงเวลา) → ป้าย 3D + แผงตัวเลข
+let carsIn = 0, jitter = 0;
+function telemetry() {
+  const h = state.hour;
+  const open = h >= 7 && h < 21;
+  const fit = open ? Math.max(1, Math.round(5 + 34 * gauss(h, 18.2, 1.8) + 14 * gauss(h, 7.6, 1.0) + 6 * gauss(h, 12.2, 0.8) + jitter)) : 0;
+  const used = clamp(Math.round(TOTAL_STALLS * (0.1 + 0.72 * gauss(h, 11.5, 3.6))) + carsIn + Math.round(jitter), 0, TOTAL_STALLS);
+  const temp = Math.round(25 + 10 * Math.max(0, Math.sin(Math.PI * (h - 7) / 12)) + jitter * 0.2);
+  const g = gates.E?.open > 0.5 || gates.W?.open > 0.5;
+  return { open, fit, free: TOTAL_STALLS - used, temp, gate: g };
+}
+const LIVE = {
+  field: (d, t) => `${t.text} · ${d.temp}°C`,
+  parking: (d, t) => `${t.text} · ว่าง ${d.free}/${TOTAL_STALLS}`,
+  fitness: (d, t) => `${t.text} · ${d.open ? d.fit + ' คน' : 'ปิดแล้ว'}`,
+  gate: (d, t, idx) => {
+    const g = gates[idx === 1 ? 'E' : 'W'];
+    return `${t.text} · ${g && g.open > 0.5 ? 'ไม้กั้นเปิด' : 'ไม้กั้นปิด'}`;
+  },
+};
+function updateTelemetry() {
+  const d = telemetry();
+  $('t-park').textContent = d.free;
+  $('t-fit').textContent = d.open ? d.fit : 'ปิด';
+  $('t-temp').textContent = d.temp + '°C';
+  for (const o of tagObjs) if (o.t.live) o.span.textContent = LIVE[o.t.live](d, o.t, o.idx);
+}
+setInterval(() => { jitter = (Math.random() - 0.5) * 4; updateTelemetry(); }, 2000);
+
+// ---------------------------------------------------------------------------
+// ไม้กั้น (ข้อต่อ THREE.Group) + รถจำลองวิ่งเข้าลานจอด
+function localToWorld(g, v) { return g.parent.localToWorld(v.clone()); }
+function toggleGates(open) {
+  const any = open ?? !Object.values(gates).some((g) => g.target > 0.5);
+  Object.values(gates).forEach((g) => { g.target = any ? 1 : 0; g.manual = any; });
+  $('btn-gates').textContent = any ? 'ลดไม้กั้น' : 'ยกไม้กั้น';
+  $('btn-gates').classList.toggle('on', any);
+}
+$('btn-gates').addEventListener('click', () => toggleGates());
+
+const car = new THREE.Group();
+{
+  const body = new THREE.MeshStandardMaterial({ color: 0xf26a21, roughness: 0.35, metalness: 0.3 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.5 });
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; car.add(m); };
+  add(new THREE.BoxGeometry(1.8, 0.65, 4.4), body, 0, 0.65, 0);
+  add(new THREE.BoxGeometry(1.6, 0.55, 2.2), glass, 0, 1.22, -0.2);
+  add(new THREE.BoxGeometry(1.5, 0.06, 1.9), body, 0, 1.52, -0.2);
+  for (const z of [1.4, -1.4]) add(new THREE.BoxGeometry(1.95, 0.64, 0.64), tyre, 0, 0.33, z);
+  car.name = 'Simulated_Car';
+  car.visible = false;
+}
+const sim = { on: false, gid: 'E', s: -24, wait: 0 };
+$('btn-cars').addEventListener('click', () => {
+  sim.on = !sim.on;
+  $('btn-cars').textContent = sim.on ? 'หยุดจำลองรถ' : 'เริ่มจำลองรถ';
+  $('btn-cars').classList.toggle('on', sim.on);
+  if (sim.on) {
+    if (current !== 'ground') setFloor('ground', false);   // ซ่อนหลังคาให้เห็นรถที่ชั้นล่าง
+    const g = gates[sim.gid];
+    if (g) { g.parent.add(car); focusPoint(localToWorld(g, g.center).setY(3), 55); }
+    sim.s = -24; sim.wait = 0;
+  } else car.visible = false;
+});
+function stepSim(dt) {
+  if (!sim.on) return;
+  const g = gates[sim.gid];
+  if (!g) return;
+  if (sim.wait > 0) { sim.wait -= dt; return; }
+  if (car.parent !== g.parent) g.parent.add(car);
+  const nearGate = sim.s > -13 && sim.s < 5;
+  sim.s += dt * (nearGate && g.open < 0.95 ? 1.2 : 6.5);           // ชะลอรอไม้กั้นยก
+  if (!g.manual) g.target = sim.s > -13 && sim.s < 7 ? 1 : 0;
+  const lat = new THREE.Vector3(-g.dir.z, 0, g.dir.x);
+  car.position.copy(g.center).addScaledVector(g.dir, sim.s).addScaledVector(lat, -1.8).setY(0.03);
+  car.rotation.y = Math.atan2(g.dir.x, g.dir.z);
+  car.visible = true;
+  if (sim.s > 26) {
+    carsIn += 1;
+    car.visible = false;
+    sim.s = -24; sim.wait = 1.2;
+    sim.gid = sim.gid === 'E' ? 'W' : 'E';
+    updateTelemetry();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 04 · Raycasting พร้อมกันลาก (< 5 px) — คลิกชิ้นส่วนเพื่อดูชื่อ / คลิกไม้กั้นเพื่อเปิด-ปิด
 const ray = new THREE.Raycaster();
 const ptr = new THREE.Vector2();
 function shown(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
 }
-function pick(ev) {
+function pickHit(ev) {
   const r = renderer.domElement.getBoundingClientRect();
   ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ptr, camera);
+  ray.setFromCamera(ptr, cam);
   for (const h of ray.intersectObjects(scene.children, true)) {
     if (!h.object.isMesh || !shown(h.object)) continue;
     if (/Canopy_Glass|Glass_Level2|GlassL2|Screen_Glass|_Net$|Shelters|Mow/.test(h.object.name)) continue;
-    return pickable.has(h.object) ? h.object : null;
+    return pickable.has(h.object) ? h : null;
   }
   return null;
+}
+const pick = (ev) => pickHit(ev)?.object ?? null;
+// คลิกโดนไม้กั้น/ป้อมยาม/เสาไม้กั้น → เลือกไม้กั้นชุดที่ใกล้จุดที่คลิกที่สุด (ภายใน 7 ม.)
+function gateFromHit(h) {
+  if (!h || !/Entrance_(Gate|Guard_Booth|Barrier_Posts)/.test(h.object.name)) return null;
+  let best = null, bestD = 7;
+  for (const [gid, g] of Object.entries(gates)) {
+    const d = localToWorld(g, g.center).setY(h.point.y).distanceTo(h.point);
+    if (d < bestD) { bestD = d; best = gid; }
+  }
+  return best;
 }
 function paint(m, amount) {
   if (m) m.material.emissive.copy(m.material.userData.baseEmissive).lerp(HOVER, amount);
 }
-const pickedEl = document.getElementById('picked');
+const pickedEl = $('picked');
 let pickedTimer = 0;
-function showPicked(m) {
+function showPicked(m, text) {
   clearTimeout(pickedTimer);
-  if (!m) { pickedEl.classList.remove('show'); return; }
-  pickedEl.textContent = m.userData.part_th || m.name;
+  if (!m && !text) { pickedEl.classList.remove('show'); return; }
+  pickedEl.textContent = text || m.userData.part_th || m.name;
   pickedEl.classList.add('show');
   pickedTimer = setTimeout(() => pickedEl.classList.remove('show'), 3500);
 }
@@ -389,49 +776,104 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
 let down = null;
 renderer.domElement.addEventListener('pointerdown', (ev) => { down = [ev.clientX, ev.clientY]; flight = null; });
 renderer.domElement.addEventListener('pointerup', (ev) => {
-  if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
-  showPicked(pick(ev));
+  if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) >= 5) return;   // ลากกล้อง ไม่ใช่คลิก
+  const h = pickHit(ev), m = h?.object ?? null;
+  const gid = gateFromHit(h);
+  if (gid) {
+    const g = gates[gid];
+    g.target = g.target > 0.5 ? 0 : 1;
+    g.manual = g.target > 0.5;
+    showPicked(null, `ไม้กั้นรถ${gid === 'E' ? 'ฝั่งตะวันออกเฉียงใต้' : 'ฝั่งตะวันตกเฉียงเหนือ'}: ${g.target ? 'ยกขึ้น' : 'ลดลง'}`);
+    updateTelemetry();
+    return;
+  }
+  showPicked(m);
 });
 
-document.getElementById('btn-reset').addEventListener('click', () => {
+$('btn-reset').addEventListener('click', () => {
   setFloor('all', false);
-  flyTo(HOME.target.clone(), HOME.pos.clone());
+  if (cam === ortho) viewAt(HOME.target, 210); else flyTo(HOME.target, HOME.pos);
 });
-document.getElementById('compass').addEventListener('click', () => {
-  // หันให้ทิศเหนืออยู่ด้านบนจอ
-  const d = camera.position.distanceTo(controls.target);
-  flyTo(controls.target.clone(), controls.target.clone().add(new THREE.Vector3(0, d * 0.8, d * 0.6)));
+$('compass').addEventListener('click', () => {
+  if (cam === ortho) return;
+  const d = cam.position.distanceTo(ctl.target);
+  flyTo(ctl.target, ctl.target.clone().add(new THREE.Vector3(0, d * 0.8, d * 0.6)));
 });
-const btnTags = document.getElementById('btn-tags');
+const btnTags = $('btn-tags');
 btnTags.addEventListener('click', () => {
   const off = document.body.classList.toggle('notags');
   btnTags.textContent = off ? 'แสดงป้าย' : 'ซ่อนป้าย';
 });
+$('btn-ctrl').addEventListener('click', () => {
+  const open = document.body.classList.toggle('ctrl-open');
+  $('btn-ctrl').setAttribute('aria-expanded', open);
+  $('btn-ctrl').textContent = open ? 'ปิด' : 'ควบคุม';
+});
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  fitViews();
   renderer.setSize(innerWidth, innerHeight);
   labelRenderer.setSize(innerWidth, innerHeight);
 });
 
+// ---------------------------------------------------------------------------
 const compass = document.querySelector('#compass svg');
 const fwd = new THREE.Vector3();
 const clock = new THREE.Clock();
+const LIFT = THREE.MathUtils.degToRad(82);
+// อาคารรอบ ๆ ที่บังระหว่างกล้องกับจุดโฟกัส → จางลงเป็นโปร่งแสง (เช็กทุก ~0.15 วิ)
+const occRay = new THREE.Raycaster();
+let occT = 0, occluders = new Set();
+function fadeOccluders(dt) {
+  occT -= dt;
+  if (occT <= 0) {
+    occT = 0.15;
+    occluders = new Set();
+    const to = ctl.target.clone(), from = cam === ortho ? to.clone().addScaledVector(ISO_DIR, 800) : cam.position.clone();
+    const dir = to.clone().sub(from), len = dir.length();
+    occRay.set(from, dir.normalize());
+    occRay.far = len - 2;
+    for (const h of occRay.intersectObjects(bldgMeshes, false))     // จางทั้งหลัง (หลังคา+ผนัง)
+      for (const c of h.object.parent.children) if (c.isMesh) occluders.add(c);
+  }
+  for (const m of bldgMeshes) {
+    const goal = occluders.has(m) ? 0.18 : 1;
+    const mat = m.material;
+    if (mat.opacity === goal && !mat.transparent === (goal === 1)) continue;
+    mat.opacity += clamp(goal - mat.opacity, -dt * 4, dt * 4);
+    const faded = mat.opacity < 0.999;
+    if (mat.transparent !== faded) { mat.transparent = faded; mat.depthWrite = !faded; mat.needsUpdate = true; }
+    m.castShadow = !faded || mat.opacity > 0.6;
+  }
+}
 renderer.setAnimationLoop(() => {
-  const dt = clock.getDelta();
+  const dt = Math.min(clock.getDelta(), 0.1);
   if (flight) {
     flight.t = Math.min(1, flight.t + dt / 0.9);
     const e = 1 - Math.pow(1 - flight.t, 3);
-    camera.position.lerpVectors(flight.fromPos, flight.toPos, e);
-    controls.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
+    cam.position.lerpVectors(flight.fromPos, flight.toPos, e);
+    ctl.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
+    if (cam === ortho) { cam.zoom = THREE.MathUtils.lerp(flight.fromZoom, flight.toZoom, e); cam.updateProjectionMatrix(); }
     if (flight.t >= 1) flight = null;
   }
-  controls.update();
-  camera.getWorldDirection(fwd);
+  if (state.playing) {
+    state.hour += dt * 1.2;
+    if (state.hour > 21.5) state.hour = 5.5;
+    $('hour').value = state.hour;
+    applyTime();
+  }
+  stepSim(dt);
+  fadeOccluders(dt);
+  for (const g of Object.values(gates)) {
+    g.open += clamp(g.target - g.open, -dt * 1.4, dt * 1.4);
+    const e = g.open * g.open * (3 - 2 * g.open);
+    for (const j of g.joints) j.group.quaternion.setFromAxisAngle(j.axis, e * LIFT);
+  }
+  ctl.update();
+  cam.getWorldDirection(fwd);
   compass.style.transform = `rotate(${-Math.atan2(fwd.x, -fwd.z)}rad)`;
-  renderer.render(scene, camera);
-  labelRenderer.render(scene, camera);
+  renderer.render(scene, cam);
+  labelRenderer.render(scene, cam);
 });
 </script>
 </body>
